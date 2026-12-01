@@ -532,22 +532,73 @@ function resetLoad(){
   P=[];cur=0;newProd();showProd();
 }
 $('limpar').onclick=function(){var go=function(){resetLoad();window.scrollTo(0,0)};if(P.some(filled))ask('Limpar a carga atual sem salvar?',go);else go()};
+
 $('salvar').onclick=function(){
   var res=calc(),items=[],miss=[],neg=false,bad='';
   P.forEach(function(pr,i){
-    var x=res[i];if(!x.cnt&&!(x.pnf>0))return;
+    var x=res[i];
+    if(!x.cnt&&!(x.pnf>0))return;
     if(x.neg)neg=true;
     if(x.cnt&&!(x.pnf>0))bad=pname(i);
     if(!x.cnt)miss.push(pname(i));
-    items.push({name:pname(i),pnf:x.pnf,tot:x.tot,dif:x.cnt?x.dif:-x.pnf,pct:x.cnt?x.pct:-100,st:x.cnt?x.st:'down',cnt:x.cnt,dir:!!pr.direto});
+    items.push({
+      name:pname(i),
+      pnf:x.pnf,
+      tot:x.tot,
+      dif:x.cnt?x.dif:-x.pnf,
+      pct:x.cnt?x.pct:-100,
+      st:x.cnt?x.st:'down',
+      cnt:x.cnt,
+      dir:!!pr.direto
+    });
   });
+
   if(!items.length){toast('Informe o peso na nota e pese ao menos um produto');return}
   if(neg){toast('Corrija a passagem com peso menor que a tara');return}
   if(bad){toast('Informe o peso na nota de '+bad);return}
-  if(miss.length)ask('Sem pesagem: '+miss.join(', ')+'. Salvar mesmo assim?',doSave);else doSave();
+
+  var doSave=function(){
+    var registro={
+      nf:$('nf').value.trim(),
+      forn:$('forn').value.trim(),
+      placa:$('placa').value.trim().toUpperCase(),
+      produtos:items
+    };
+
+    hist.unshift({
+      id:Date.now(),
+      data:new Date().toISOString(),
+      nf:registro.nf,
+      chave:$('chave').value.replace(/\D/g,''),
+      placa:registro.placa,
+      forn:registro.forn,
+      prods:items
+    });
+
+    save('hist3',hist);
+
+    fetch('https://script.google.com/macros/s/AKfycbzlOXy6t7BvUyIl6oKy2CXAA08fpfFNJ0KNmtDvt6W34wS5gvSUpCtmWQ4mDk7mXUzLOA/exec',{
+      method:'POST',
+      mode:'no-cors',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify(registro)
+    })
+    .then(function(){
+      resetLoad();
+      renderHist();
+      toast('Conferência salva; envio à planilha iniciado');
+    })
+    .catch(function(){
+      resetLoad();
+      renderHist();
+      toast('Salva no histórico, mas houve falha no envio');
+    });
+  };
+
+  if(miss.length)ask('Sem pesagem: '+miss.join(', ')+'. Salvar mesmo assim?',doSave);
+  else doSave();
 };
-  if(miss.length)ask('Sem pesagem: '+miss.join(', ')+'. Salvar mesmo assim?',doSave);else doSave();
-};
+
 
 /* histórico */
 function isToday(iso){return new Date(iso).toDateString()===new Date().toDateString()}
