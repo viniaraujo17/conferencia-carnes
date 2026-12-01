@@ -544,10 +544,8 @@ $('salvar').onclick=function(){
   if(!items.length){toast('Informe o peso na nota e pese ao menos um produto');return}
   if(neg){toast('Corrija a passagem com peso menor que a tara');return}
   if(bad){toast('Informe o peso na nota de '+bad);return}
-  var doSave=function(){
-  hist.unshift({id:Date.now(),data:new Date().toISOString(),nf:$('nf').value.trim(),chave:$('chave').value.replace(/\D/g,''),placa:$('placa').value.trim().toUpperCase(),forn:$('forn').value.trim(),prods:items});
-  save('hist3',hist);resetLoad();renderHist();toast('Conferência salva');
-  };
+  if(miss.length)ask('Sem pesagem: '+miss.join(', ')+'. Salvar mesmo assim?',doSave);else doSave();
+};
   if(miss.length)ask('Sem pesagem: '+miss.join(', ')+'. Salvar mesmo assim?',doSave);else doSave();
 };
 
